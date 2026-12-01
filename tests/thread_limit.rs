@@ -7,7 +7,6 @@
 
 #![cfg(target_os = "linux")]
 
-use std::fs;
 use std::num::NonZeroUsize;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -15,20 +14,9 @@ use std::time::{Duration, Instant};
 use blocking::{set_max_blocking_threads, unblock};
 use futures_lite::future;
 
-/// Counts threads of this process whose name starts with `blocking-`.
-fn blocking_thread_count() -> usize {
-    let mut count = 0;
-    if let Ok(tasks) = fs::read_dir("/proc/self/task") {
-        for task in tasks.flatten() {
-            if let Ok(comm) = fs::read_to_string(task.path().join("comm")) {
-                if comm.trim_start().starts_with("blocking-") {
-                    count += 1;
-                }
-            }
-        }
-    }
-    count
-}
+mod common;
+
+use common::blocking_thread_count;
 
 /// Polls `blocking_thread_count()` until it is at most `max`, or the
 /// timeout elapses. Returns the last observed count.

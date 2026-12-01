@@ -9,27 +9,14 @@
 
 use std::num::NonZeroUsize;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use blocking::{set_max_blocking_threads, unblock};
 use futures_lite::future;
 
 mod common;
 
-use common::blocking_thread_count;
-
-/// Polls `blocking_thread_count()` until it is at most `max`, or the
-/// timeout elapses. Returns the last observed count.
-fn wait_for_count_at_most(max: usize, timeout: Duration) -> usize {
-    let start = Instant::now();
-    loop {
-        let count = blocking_thread_count();
-        if count <= max || start.elapsed() >= timeout {
-            return count;
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-}
+use common::{blocking_thread_count, wait_for_count};
 
 /// Counts pool threads through `/proc/self/task` by their OS thread name,
 /// which Miri's virtualized threads never carry — so this test cannot
@@ -66,14 +53,14 @@ fn lowering_thread_limit_retires_excess_idle_threads() {
     // exit path, not the timeout path.
     set_max_blocking_threads(NonZeroUsize::new(1).unwrap());
     assert!(
-        wait_for_count_at_most(1, Duration::from_millis(400)) <= 1,
+        wait_for_count(|count| count <= 1, Duration::from_millis(400)) <= 1,
         "excess idle threads did not exit promptly after lowering the limit"
     );
 
     // The last remaining thread is within the new limit, so it exits on
     // the idle timeout instead.
     assert_eq!(
-        wait_for_count_at_most(0, Duration::from_secs(10)),
+        wait_for_count(|count| count == 0, Duration::from_secs(10)),
         0,
         "last idle blocking thread did not exit within 10 s"
     );

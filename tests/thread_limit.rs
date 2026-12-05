@@ -31,10 +31,10 @@ fn lowering_thread_limit_retires_excess_idle_threads() {
     // Grow the pool with many concurrent sleeping tasks.
     const N: usize = 40;
     future::block_on(async {
-        let mut tasks = Vec::with_capacity(N);
-        for _ in 0..N {
-            tasks.push(unblock(|| thread::sleep(Duration::from_millis(300))));
-        }
+        let tasks: Vec<_> =
+            core::iter::repeat_with(|| unblock(|| thread::sleep(Duration::from_millis(300))))
+                .take(N)
+                .collect();
         for task in tasks {
             task.await;
         }

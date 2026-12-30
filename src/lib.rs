@@ -398,6 +398,13 @@ impl Executor {
 
 /// Runs blocking code on a thread pool.
 ///
+/// Dropping the returned [`Task`] cancels the task, but it does not interrupt a
+/// closure that is already running on a worker thread. Cancellation can prevent
+/// execution if it takes effect before the task is polled. Once the closure is
+/// running, it continues until it returns or panics. Use [`Task::cancel`] to
+/// request cancellation and wait for the task to finish, or [`Task::detach`] to
+/// let it run without keeping the handle.
+///
 /// # Examples
 ///
 /// Read the contents of a file:
